@@ -9,6 +9,10 @@ on:
       timezone: "Asia/Jerusalem"
     - cron: "17 12 * * 0"
       timezone: "Asia/Jerusalem"
+    # Recovery only: if Sunday could not publish due to delayed market data,
+    # the database cadence permits exactly one catch-up on Monday.
+    - cron: "17 9 * * 1"
+      timezone: "Asia/Jerusalem"
 
 concurrency:
   group: stocks-analyzer-market-data

@@ -1,4 +1,6 @@
--- Apply after research_reliability.sql. One selection per Israel Sunday week.
+-- Apply after research_reliability.sql. One immutable selection per Israel Sunday week.
+-- Missed Sunday publications may be recovered on Monday using the frozen
+-- previous NYSE session, not a freshly calculated Monday market signal.
 create or replace function public.recommendation_weekly_decision(
  p_signal_date date, p_publication_date date, p_previous_publication_date date,
  p_market_dates date[]
@@ -12,15 +14,16 @@ create or replace function public.recommendation_weekly_decision(
  select jsonb_build_object(
   'status',case
    when p_publication_date is null then 'market_session_unavailable'
-   when extract(dow from p_publication_date)<>0 then 'not_due'
+   when extract(dow from p_publication_date) not in (0,1) then 'not_due'
    when previous_week>=current_week then 'not_due'
    when p_signal_date is null or p_signal_date is distinct from latest_market_date
-    or p_signal_date<p_publication_date-3 or p_signal_date>=p_publication_date
+    or p_signal_date<current_week-3 or p_signal_date>=current_week
     then 'market_session_unavailable'
    else 'due' end,
   'signal_date',p_signal_date,'publication_week_start',current_week,
   'previous_publication_week',previous_week,'latest_market_date',latest_market_date,
-  'schedule','sunday','timezone','Asia/Jerusalem'
+  'schedule',case when extract(dow from p_publication_date)=1 then 'monday_recovery' else 'sunday' end,
+  'timezone','Asia/Jerusalem'
  ) from clock cross join weeks
 $$;
 revoke all on function public.recommendation_weekly_decision(date,date,date,date[]) from public,anon,authenticated;

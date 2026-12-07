@@ -35,6 +35,15 @@ CONFIRMED_CEASED_TRADING = {
         "effective": "2026-11-02",
         "source_url": "https://www.sec.gov/Archives/edgar/data/55785/000110465926120990/tm2628636d1_8k.htm",
     },
+    # Bio-Techne's acquisition by Merck KGaA closed December 2, 2026;
+    # Nasdaq suspended TECH before that day's regular session. Its last
+    # legitimate daily close is December 1. The lagging constituent feed
+    # cannot override the issuer-confirmed SEC 8-K.
+    "TECH": {
+        "cik": "842023",
+        "effective": "2026-12-02",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/842023/000114036126046493/ef20086889_8k.htm",
+    },
 }
 
 

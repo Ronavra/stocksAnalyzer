@@ -196,3 +196,41 @@ def test_kenvue_issuer_mismatch_blocks_membership_mutation():
         sync(db,csv_for([f"T{i:03}" for i in range(499)]+["KVUE"]),
              datetime(2026,11,3,tzinfo=timezone.utc))
     assert db.writes == 0
+
+
+def test_issuer_confirmed_biotechne_merger_excludes_lagging_tech():
+    db=Db()
+    old=db.companies.pop("T499")
+    old.update(ticker="TECH",cik="842023",active=True)
+    db.companies["TECH"]=old
+    out=io.StringIO()
+    writer=csv.DictWriter(out,fieldnames=["Symbol","Security","GICS Sector","GICS Sub-Industry","CIK"])
+    writer.writeheader()
+    for ticker in [f"T{i:03}" for i in range(499)]+["TECH"]:
+        writer.writerow({"Symbol":ticker,"Security":ticker,
+                         "CIK":"842023" if ticker=="TECH" else ""})
+    source=out.getvalue()
+    # Never backdate delistings: Dec 1 trading and frozen histories survive.
+    assert sync(db,source,datetime(2026,12,1,tzinfo=timezone.utc))=={
+        "active":500,"added":0,"removed":0}
+    assert db.companies["TECH"]["active"] is True
+    assert sync(db,source,datetime(2026,12,6,tzinfo=timezone.utc))=={
+        "active":499,"added":0,"removed":1}
+    assert db.companies["TECH"]["id"]==500
+    assert db.companies["TECH"]["active"] is False
+    assert db.companies["TECH"]["is_sp500"] is False
+    assert db.memberships[-1]["effective_to"]=="2026-12-06"
+    # A stale S&P CSV must not re-activate the delisted issuer.
+    assert sync(db,source,datetime(2026,12,7,tzinfo=timezone.utc))=={
+        "active":499,"added":0,"removed":0}
+
+
+def test_biotechne_delisting_mismatched_cik_is_fail_closed():
+    db=Db()
+    old=db.companies.pop("T499")
+    old.update(ticker="TECH",cik="not-842023",active=True)
+    db.companies["TECH"]=old
+    with pytest.raises(ValueError,match="CIK"):
+        sync(db,csv_for([f"T{i:03}" for i in range(499)]+["TECH"]),
+             datetime(2026,12,6,tzinfo=timezone.utc))
+    assert db.writes==0

@@ -27,7 +27,7 @@ def main(argv=None):
     elif status["overdue"]:
         message="Daily market update has not completed by 12:00 Asia/Jerusalem."
     elif status["late_start"] or status["completed_after_deadline"]:
-        message=f"Daily market update started {status['start_delay_minutes']} minutes after 08:00 Asia/Jerusalem; completed after noon: {status['completed_after_deadline']}."
+        message=f"Daily market update started {status['start_delay_minutes']} minutes after 02:00 Asia/Jerusalem; completed after noon: {status['completed_after_deadline']}."
     else:
         message="Daily market update timing is within the monitoring thresholds."
     if status["market_session_due"] and (status["overdue"] or status["late_start"] or status["completed_after_deadline"]):

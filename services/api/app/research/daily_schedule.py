@@ -9,7 +9,8 @@ ISRAEL=ZoneInfo("Asia/Jerusalem")
 
 def schedule_status(run, now=None):
     now=(now or datetime.now(timezone.utc)).astimezone(ISRAEL)
-    due=datetime.combine(now.date(),time(8),tzinfo=ISRAEL)
+    # Must match .github/workflows/daily-research.yml (02:00 Israel).
+    due=datetime.combine(now.date(),time(2),tzinfo=ISRAEL)
     deadline=datetime.combine(now.date(),time(12),tzinfo=ISRAEL)
     # At Israel noon, the latest completed NYSE session is the one we can
     # legitimately require in the price database. Sundays, Mondays and US
@@ -32,7 +33,7 @@ def schedule_status(run, now=None):
     finished=timestamp("finished_at")
     completed=run.get("status")=="success" and started is not None and finished is not None and finished>=started
     delay=max(0,int((started-due).total_seconds()/60)) if started else None
-    return {"timezone":"Asia/Jerusalem","time":"08:00","scheduled_at":due.isoformat(),
+    return {"timezone":"Asia/Jerusalem","time":"02:00","scheduled_at":due.isoformat(),
             "market_session_due":market_session_due,"expected_market_date":expected.isoformat(),
             "completion_deadline":deadline.isoformat(),"started_at":started.isoformat() if started else None,
             "start_delay_minutes":delay,"late_start":market_session_due and delay is not None and delay>60,

@@ -9,7 +9,7 @@ def at(value):
 def test_successful_late_run_retains_delay_after_completion():
     run={"status":"success","started_at":"2026-10-06T12:08:01Z","finished_at":"2026-10-06T12:25:15Z"}
     result=schedule_status(run,at("2026-10-06T17:00:00+00:00"))
-    assert result["start_delay_minutes"]==428
+    assert result["start_delay_minutes"]==788
     assert result["late_start"] and result["completed_after_deadline"]
     assert not result["overdue"]
 
@@ -25,10 +25,10 @@ def test_missing_failed_and_running_updates_are_overdue_after_noon():
 
 def test_israel_day_and_dst_are_used_for_schedule():
     # Winter UTC+2; summer UTC+3. UTC midnight is not the daily boundary.
-    for day,start,now in (("2026-10-06","2026-10-06T05:00:00Z","2026-10-06T06:00:00Z"),
-                           ("2026-11-05","2026-11-05T06:00:00Z","2026-11-05T07:00:00Z")):
+    for day,start,now in (("2026-10-06","2026-10-05T23:00:00Z","2026-10-06T00:00:00Z"),
+                           ("2026-11-05","2026-11-05T00:00:00Z","2026-11-05T01:00:00Z")):
         result=schedule_status({"status":"success","started_at":start,"finished_at":now},at(now))
-        assert result["scheduled_at"].startswith(day+"T08:00")
+        assert result["scheduled_at"].startswith(day+"T02:00")
         assert result["start_delay_minutes"]==0 and not result["late_start"]
     assert schedule_status(None,at("2026-10-05T22:00:00+00:00"))["scheduled_at"].startswith("2026-10-06")
 

@@ -33,7 +33,7 @@ def test_daily_sync_precedes_prices_and_failure_preserves_missing_tickers(monkey
     monkeypatch.setattr("subprocess.run",lambda command,**kwargs:calls.append(Path(command[1]).name))
     with pytest.raises(RuntimeError,match="503/504.*missing_prices=\\['WBD'\\]"):
         runpy.run_path(str(script),run_name="__main__")
-    assert calls==["sync_sp500.py","ingest_prices.py"]
+    assert calls==["sync_sp500.py","ingest_prices.py","ingest_prices.py"]
     assert updates[-1]["status"]=="error"
     assert updates[-1]["expected_market_date"]=="2026-10-07"
     assert updates[-1]["metadata"]["freshness"]["missing_prices"]==["WBD"]

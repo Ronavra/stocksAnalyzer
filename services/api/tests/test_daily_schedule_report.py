@@ -22,7 +22,7 @@ def test_monitor_fails_on_missed_deadline_and_keeps_timing_summary(monkeypatch,t
     monkeypatch.setenv("GITHUB_STEP_SUMMARY",str(summary))
     monkeypatch.setattr(report,"get_supabase",lambda:Db())
     monkeypatch.setattr(report,"schedule_status",lambda run:{"market_session_due":True,"overdue":overdue,"late_start":True,
-                        "start_delay_minutes":428,"completed_after_deadline":not overdue})
+                        "start_delay_minutes":788,"completed_after_deadline":not overdue})
     if overdue:
         with pytest.raises(SystemExit) as error: report.main(["--check-deadline"])
         assert error.value.code==1

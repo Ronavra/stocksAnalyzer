@@ -57,8 +57,10 @@ jobs:
         run: python scripts/refresh_analyst_consensus.py --max-age-hours 24
       - name: Freeze Sunday's shortlist for the coming week
         run: python scripts/run_weekly_cycle.py
-      - name: Review the funded ten-stock paper portfolio
-        run: python scripts/refresh_active_portfolio.py
+      # The portfolio is updated by Daily Market Research only after its
+      # price/features readiness gate passes. Do not make a successful weekly
+      # publication fail because the *next* day's close has not arrived yet.
+      # In particular Monday catch-up runs must not require Monday's close.
       - uses: actions/upload-artifact@v4
         if: always()
         with:

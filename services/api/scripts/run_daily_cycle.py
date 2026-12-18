@@ -22,6 +22,23 @@ def run(name,*args):
     subprocess.run([PY,str(HERE/name),*args],check=True,timeout=remaining)
     return round(time.monotonic()-started,2)
 
+def retry_missing_current_prices(db, check, runner=run, validator=validate):
+    """One bounded retry for a few provider-omitted current closes.
+
+    Never invent prices or widen the acceptance gate. The initial price pass
+    is capped at 550 Twelve Data attempts, and a failed workflow retry uses
+    at most 150; the extra 10-attempt budget remains within the free 800/day
+    cap even when both passes run.
+    """
+    missing=sorted(set(check.get("missing_prices") or []))
+    if not 1<=len(missing)<=5 or check.get("universe_companies",0)<500:
+        return check, None
+    print(f"Retrying {len(missing)} unpriced tickers once: {missing}",flush=True)
+    duration=runner("ingest_prices.py","--tickers",*missing,
+                    "--daily-credit-budget","10")
+    return validator(db), duration
+
+
 if __name__=="__main__":
     db=get_supabase()
     started=datetime.now(timezone.utc).isoformat()
@@ -36,6 +53,9 @@ if __name__=="__main__":
         timings["membership_sync_seconds"]=run("sync_sp500.py")
         timings["ingest_prices_seconds"]=run("ingest_prices.py","--all","--daily-credit-budget",os.getenv("PRICE_CREDIT_BUDGET","550"))
         price_check=validate(db)
+        price_check,retry_seconds=retry_missing_current_prices(db,price_check)
+        if retry_seconds is not None:
+            timings["targeted_price_retry_seconds"]=retry_seconds
         check=price_check
         if price_check["missing_prices"] or price_check["universe_companies"] < 500:
             raise RuntimeError("Price ingestion incomplete for {}: {}/{} companies; missing_prices={}; aborting before features/scan".format(

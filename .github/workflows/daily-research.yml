@@ -128,6 +128,10 @@ jobs:
         if: ${{ !cancelled() && steps.daily_gate.outputs.sources == 'true' && steps.market_health.outcome == 'success' }}
         continue-on-error: true
         run: python scripts/report_cadence_evidence.py
+      - name: Review latest frozen selections for risk and evidence gaps
+        if: ${{ !cancelled() && steps.daily_gate.outputs.sources == 'true' && steps.market_health.outcome == 'success' }}
+        continue-on-error: true
+        run: python scripts/report_selection_risk.py
       - name: Preview weekly readiness after a pipeline change
         if: ${{ success() && steps.daily_gate.outputs.sources == 'true' && github.event_name == 'push' }}
         run: python scripts/generate_weekly_signals.py --dry-run
@@ -146,6 +150,12 @@ jobs:
         with:
           name: cadence-research-evidence
           path: services/api/cadence_evidence.json
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frozen-selection-risk-review
+          path: services/api/selection_risk_report.json
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4

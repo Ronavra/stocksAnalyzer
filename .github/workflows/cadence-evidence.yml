@@ -1,0 +1,55 @@
+name: Cadence Capital Research Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cadence-evidence.yml"
+      - "services/api/scripts/report_cadence_evidence.py"
+      - "services/api/app/research/cadence_capital.py"
+      - "services/api/app/research/cadence_evidence.py"
+
+# Only reads historical market data and frozen paper cohorts. No market API
+# provider credits, new subscriptions, model promotion or trading orders.
+permissions:
+  contents: read
+
+concurrency:
+  group: stocks-analyzer-cadence-evidence
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: services/api
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: services/api/requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Validate Supabase connection secrets
+        run: |
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+      - name: Test immutable forward cohorts and matched-capital accounting
+        run: |
+          python -m py_compile scripts/report_cadence_evidence.py app/research/cadence_evidence.py app/research/cadence_capital.py
+          pytest -q tests/test_cadence_evidence.py tests/test_cadence_capital.py tests/test_daily_shadow.py
+      - name: Verify live daily-vs-weekly scorecard
+        run: python scripts/report_cadence_evidence.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-capital-cadence-evidence
+          path: services/api/cadence_evidence.json
+          if-no-files-found: warn

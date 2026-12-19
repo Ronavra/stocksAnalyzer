@@ -62,8 +62,9 @@ def test_shadow_frozen_once_and_labeled_non_trading(monkeypatch):
 def test_stale_or_incomplete_market_refused(monkeypatch):
     install_ranking(monkeypatch)
     db=Db()
+    monkeypatch.setattr(shadow,"current_candidates",lambda rows:("2026-12-17",rows))
     with pytest.raises(RuntimeError,match="snapshots are stale"):
-        shadow.freeze_shadow(db,"2026-12-17")
+        shadow.freeze_shadow(db,"2026-12-18")
     monkeypatch.setattr(shadow,"validate",lambda db:{
         "ok":False,"expected_market_date":"2026-12-18"})
     with pytest.raises(RuntimeError,match="fully validated"):

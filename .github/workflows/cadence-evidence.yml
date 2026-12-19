@@ -9,6 +9,8 @@ on:
       - "services/api/scripts/report_cadence_evidence.py"
       - "services/api/app/research/cadence_capital.py"
       - "services/api/app/research/cadence_evidence.py"
+      - "services/api/scripts/report_selection_risk.py"
+      - "services/api/app/research/selection_risk.py"
 
 # Only reads historical market data and frozen paper cohorts. No market API
 # provider credits, new subscriptions, model promotion or trading orders.
@@ -43,13 +45,21 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY"
       - name: Test immutable forward cohorts and matched-capital accounting
         run: |
-          python -m py_compile scripts/report_cadence_evidence.py app/research/cadence_evidence.py app/research/cadence_capital.py
-          python -m pytest -q tests/test_cadence_evidence.py tests/test_cadence_capital.py tests/test_daily_shadow.py
+          python -m py_compile scripts/report_cadence_evidence.py app/research/cadence_evidence.py app/research/cadence_capital.py scripts/report_selection_risk.py app/research/selection_risk.py
+          python -m pytest -q tests/test_cadence_evidence.py tests/test_cadence_capital.py tests/test_daily_shadow.py tests/test_selection_risk.py
       - name: Verify live daily-vs-weekly scorecard
         run: python scripts/report_cadence_evidence.py
+      - name: Review frozen weekly and daily selection risk (no trades)
+        run: python scripts/report_selection_risk.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: matched-capital-cadence-evidence
           path: services/api/cadence_evidence.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frozen-selection-risk-review
+          path: services/api/selection_risk_report.json
           if-no-files-found: warn

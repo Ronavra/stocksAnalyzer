@@ -178,7 +178,7 @@ def main():
                 delta=matched.get("daily_minus_weekly_net_return")
                 f.write(f"- {h} sessions, SAME $10k / five slots: {matched['status']}; daily minus weekly "
                         + ("n/a" if delta is None else f"{100*delta:+.2f}%")
-                        + " (provisional, not validated).\\n")
+                        + " (provisional, not validated).\n")
             f.write("These samples do not authorize a daily trading strategy.\n")
 
 

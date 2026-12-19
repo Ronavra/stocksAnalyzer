@@ -120,6 +120,10 @@ jobs:
       - name: Publish the weekly shortlist when Sunday publication is due
         if: ${{ success() && steps.daily_gate.outputs.sources == 'true' }}
         run: python scripts/run_weekly_cycle.py
+      - name: Freeze research-only daily Top 5 comparison (no trading)
+        if: ${{ !cancelled() && steps.daily_gate.outputs.sources == 'true' && steps.market_health.outcome == 'success' }}
+        continue-on-error: true
+        run: python scripts/freeze_daily_shadow.py
       - name: Preview weekly readiness after a pipeline change
         if: ${{ success() && steps.daily_gate.outputs.sources == 'true' && github.event_name == 'push' }}
         run: python scripts/generate_weekly_signals.py --dry-run

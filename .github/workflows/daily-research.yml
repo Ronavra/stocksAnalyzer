@@ -124,6 +124,10 @@ jobs:
         if: ${{ !cancelled() && steps.daily_gate.outputs.sources == 'true' && steps.market_health.outcome == 'success' }}
         continue-on-error: true
         run: python scripts/freeze_daily_shadow.py
+      - name: Report prospective weekly-vs-daily results net of costs
+        if: ${{ !cancelled() && steps.daily_gate.outputs.sources == 'true' && steps.market_health.outcome == 'success' }}
+        continue-on-error: true
+        run: python scripts/report_cadence_evidence.py
       - name: Preview weekly readiness after a pipeline change
         if: ${{ success() && steps.daily_gate.outputs.sources == 'true' && github.event_name == 'push' }}
         run: python scripts/generate_weekly_signals.py --dry-run
@@ -136,6 +140,13 @@ jobs:
       - name: Report delayed daily starts and completions
         if: ${{ always() && steps.daily_gate.outputs.run == 'true' }}
         run: python scripts/report_daily_schedule.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cadence-research-evidence
+          path: services/api/cadence_evidence.json
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         if: always()
